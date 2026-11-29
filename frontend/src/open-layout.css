@@ -245,8 +245,9 @@ html body [aria-label='Dashboard view'] .dash-steps > .card {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
         'heading headline'
+        'totals totals'
         'chart chart';
-    grid-template-rows: 32px auto;
+    grid-template-rows: 32px auto auto;
 }
 
 html body [aria-label='Dashboard view'] .dash-steps > .card > h2 {
@@ -267,8 +268,99 @@ html body [aria-label='Dashboard view'] .dash-steps .steps-value {
     font-size: 1.15rem;
 }
 
+html body [aria-label='Dashboard view'] .steps-weekly {
+    grid-area: totals;
+    container-type: inline-size;
+    margin: 12px 0 8px;
+}
+
+html body [aria-label='Dashboard view'] .steps-weekly-heading {
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+html body [aria-label='Dashboard view'] .steps-weekly-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+html body [aria-label='Dashboard view'] .steps-weekly-list li {
+    padding: 0 4px;
+    font-size: 0.75rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
+html body [aria-label='Dashboard view'] .steps-weekly-list li + li {
+    border-left: 1px solid var(--border);
+}
+
+html body [aria-label='Dashboard view'] .steps-weekly-list time {
+    color: var(--text-dim);
+}
+
+@container (width < 188px) {
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(n + 2) {
+        display: none;
+    }
+
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:last-child {
+        border-left: 0;
+    }
+}
+
+@container (188px <= width < 282px) {
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(n + 3) {
+        display: none;
+    }
+
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(2) {
+        border-left: 0;
+    }
+}
+
+@container (282px <= width < 376px) {
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(n + 4) {
+        display: none;
+    }
+
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(3) {
+        border-left: 0;
+    }
+}
+
+@container (376px <= width < 470px) {
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(n + 5) {
+        display: none;
+    }
+
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(4) {
+        border-left: 0;
+    }
+}
+
+@container (470px <= width < 564px) {
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(n + 6) {
+        display: none;
+    }
+
+    html body [aria-label='Dashboard view'] .steps-weekly-list li:nth-last-child(5) {
+        border-left: 0;
+    }
+}
+
 html body [aria-label='Dashboard view'] .dash-steps > .card > p {
     grid-area: chart;
+}
+
+html body [aria-label='Dashboard view'] .weekly-chart {
+    height: 240px;
+    min-width: 0;
 }
 
 @media (min-width: 1050px) {
@@ -289,10 +381,16 @@ html body [aria-label='Dashboard view'] .dash-steps > .card > p {
         grid-column: 1 / -1;
     }
 
+    html body [aria-label='Dashboard view'] .dash-weekly {
+        display: flex;
+        flex-direction: column;
+    }
+
     html body [aria-label='Dashboard view'] .dash-weekly > .card {
         display: grid;
+        flex: 1;
         grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: 32px 240px;
+        grid-template-rows: 32px minmax(240px, 1fr);
         grid-template-areas:
             'heading headline'
             'chart chart';
@@ -302,8 +400,9 @@ html body [aria-label='Dashboard view'] .dash-steps > .card > p {
         grid-area: heading;
     }
 
-    html body [aria-label='Dashboard view'] .dash-weekly .recharts-responsive-container {
+    html body [aria-label='Dashboard view'] .dash-weekly .weekly-chart {
         grid-area: chart;
+        height: 100%;
     }
 
     html body [aria-label='Dashboard view'] .dash-weekly,

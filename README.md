@@ -66,7 +66,9 @@ Apple Watch ─▶ Apple Health ─▶ Health Auto Export (iOS)
   time and active energy, matching the Workouts page's default range; resting-HR,
   VO₂ max and sleep trends, plus a 30-day daily-steps chart with a 10k goal line,
   a stepped 7-day block-average line, and green bars on days with a logged
-  workout (tap one to open that day on the Workouts page).
+  workout (tap one to open that day on the Workouts page). Weekly totals appear
+  above the chart, dated through each week's last recorded day in the chart window.
+  Narrow screens show fewer of the oldest weekly totals to keep them on one line.
 - **Idempotent ingest** — keyed on the Apple workout UUID; re-ingesting the same
   export never duplicates. Raw payloads are stored for safe re-processing.
 - **Simple token auth** — bearer tokens you generate locally; only the hash is

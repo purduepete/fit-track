@@ -96,7 +96,12 @@ it('shows the sleep and cardio scale tooltips while control hints are disabled',
         resting_hr_trend: [],
         vo2max_trend: [],
         sleep_trend: [],
-        steps_trend: [{ local_date: '2026-11-25', value: 1000 }],
+        steps_trend: [
+            { local_date: '2026-11-07', value: 10000 },
+            { local_date: '2026-11-08', value: 13344 },
+            { local_date: '2026-11-09', value: 0 },
+            { local_date: '2026-11-25', value: 1000 },
+        ],
         steps_avg7_trend: [],
         workout_days: [],
     });
@@ -129,6 +134,10 @@ it('shows the sleep and cardio scale tooltips while control hints are disabled',
     expect(screen.getByRole('region', { name: 'Daily steps' })).toHaveAccessibleDescription(
         /7-day block average.*10,000 steps.*workout days/i
     );
+    const stepsSection = screen.getByRole('region', { name: 'Daily steps' });
+    expect(within(stepsSection).getByText('Through date · weekly totals')).toBeInTheDocument();
+    const totals = within(stepsSection).getAllByRole('listitem');
+    expect(totals.map((total) => total.textContent)).toEqual(['11/8 · 23,344', '11/9 · 0', '11/25 · 1,000']);
     const minutes = screen.getByRole('heading', { name: 'Workout minutes by day' });
     expect(steps.compareDocumentPosition(minutes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const sleepSection = screen.getByRole('heading', { name: 'Sleep & fitness' }).closest('section');

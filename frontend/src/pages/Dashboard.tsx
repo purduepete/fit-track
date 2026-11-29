@@ -7,7 +7,6 @@ import {
     ComposedChart,
     Line,
     LineChart,
-    LabelList,
     ReferenceArea,
     ReferenceLine,
     ResponsiveContainer,
@@ -209,6 +208,7 @@ export function Dashboard({ active = true }: { active?: boolean }) {
         workout: workoutDaySet.has(p.local_date) && p.value != null ? p.value : null,
         weeklyTotal: p.weeklyTotal,
     }));
+    const weeklyStepTotals = stepsChartData.filter((point) => point.weeklyTotal !== null);
     const hasStepData = data.steps_trend.some((p) => p.value != null);
 
     return (
@@ -251,13 +251,34 @@ export function Dashboard({ active = true }: { active?: boolean }) {
                         {hasStepData ? (
                             <>
                                 <p id="steps-chart-description" className="visually-hidden">
-                                    Daily steps for the last 30 days, with weekly totals above Sundays. The orange line
-                                    shows the 7-day block average and the dashed green line marks 10,000 steps. Green
-                                    bars mark workout days and can be selected to open that day&apos;s workouts.
+                                    Daily steps for the last 30 days, with recent weekly totals through each week&apos;s
+                                    last recorded day above the chart. The orange line shows the 7-day block average and
+                                    the dashed green line marks 10,000 steps. Green bars mark workout days and can be
+                                    selected to open that day&apos;s workouts.
                                 </p>
                                 <div className="steps-headline">
                                     <FootprintsIcon size={20} />
                                     <span className="steps-value">{formatSteps(data.latest_steps)}</span>
+                                </div>
+                                <div className="steps-weekly">
+                                    <div className="steps-weekly-heading">Through date · weekly totals</div>
+                                    <ul className="steps-weekly-list">
+                                        {weeklyStepTotals.map((point) => {
+                                            const [, month, day] = point.local_date.split('-');
+                                            return (
+                                                <li key={point.local_date}>
+                                                    <time
+                                                        dateTime={point.local_date}
+                                                        aria-label={formatLocalDate(point.local_date)}
+                                                    >
+                                                        {Number(month)}/{Number(day)}
+                                                    </time>
+                                                    <span aria-hidden="true"> · </span>
+                                                    <strong>{formatSteps(point.weeklyTotal)}</strong>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
                                 </div>
                                 <ResponsiveContainer width="100%" height={240}>
                                     <ComposedChart
@@ -297,15 +318,6 @@ export function Dashboard({ active = true }: { active?: boolean }) {
                                             ifOverflow="extendDomain"
                                         />
                                         <Bar dataKey="value" radius={[2, 2, 0, 0]}>
-                                            <LabelList
-                                                dataKey="weeklyTotal"
-                                                position="top"
-                                                formatter={(value: unknown) =>
-                                                    typeof value === 'number' ? formatSteps(value) : ''
-                                                }
-                                                fill="var(--text-dim)"
-                                                fontSize={10}
-                                            />
                                             {stepsChartData.map((d) => (
                                                 <Cell
                                                     key={d.local_date}
@@ -336,24 +348,30 @@ export function Dashboard({ active = true }: { active?: boolean }) {
                     <h2 className="section-title">This week</h2>
                     <div className="card">
                         <h2>Workout minutes by day</h2>
-                        <ResponsiveContainer width="100%" height={240}>
-                            <BarChart data={data.weekly_minutes} margin={{ top: 18, right: 5, left: 0, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                                <XAxis dataKey="local_date" tickFormatter={formatLocalDate} tick={{ fontSize: 11 }} />
-                                <YAxis
-                                    tick={{ fontSize: 11 }}
-                                    width={compactCharts ? 36 : 48}
-                                    tickSize={compactCharts ? 0 : 6}
-                                />
-                                <Tooltip
-                                    {...tooltipProps}
-                                    cursor={barCursor}
-                                    labelFormatter={formatLocalDate}
-                                    formatter={(v) => [formatMinutesHms(v as number), 'Duration']}
-                                />
-                                <Bar dataKey="value" fill={CHART_BAR_COLOR} radius={[2, 2, 0, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
+                        <div className="weekly-chart">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={data.weekly_minutes} margin={{ top: 18, right: 5, left: 0, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                                    <XAxis
+                                        dataKey="local_date"
+                                        tickFormatter={formatLocalDate}
+                                        tick={{ fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        tick={{ fontSize: 11 }}
+                                        width={compactCharts ? 36 : 48}
+                                        tickSize={compactCharts ? 0 : 6}
+                                    />
+                                    <Tooltip
+                                        {...tooltipProps}
+                                        cursor={barCursor}
+                                        labelFormatter={formatLocalDate}
+                                        formatter={(v) => [formatMinutesHms(v as number), 'Duration']}
+                                    />
+                                    <Bar dataKey="value" fill={CHART_BAR_COLOR} radius={[2, 2, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
                     </div>
                 </section>
 

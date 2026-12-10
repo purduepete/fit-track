@@ -1,6 +1,6 @@
 # API reference
 
-Base URL: `https://fit-track.jimlertech.com` in production, or `http://localhost:8000` in
+Base URL: `https://fit-track.headlonglabs.com` in production, or `http://localhost:8000` in
 dev. Interactive docs: `GET /docs` (Swagger) and `/redoc`.
 
 Auth: all endpoints except `/api/health` require `Authorization: Bearer <token>`.

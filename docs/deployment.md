@@ -6,7 +6,7 @@ FitTrack runs on jimbrownhome1 as solution `fit-track`, using PostgreSQL databas
 `\JimlerTech\SolutionDeploy-fit-track`. The existing `sd-fittrack` Windows account
 and `sd_fittrack_*` PostgreSQL roles keep their original names.
 
-The public address is https://fit-track.jimlertech.com/. It requires Microsoft
+The public address is https://fit-track.headlonglabs.com/. It requires Microsoft
 sign-in through Cloudflare Access. The Google Drive uploader runs on the same host as
 `\JimlerTech\SolutionDeploy-fit-track-upload-watcher` from
 `C:\ProgramData\SolutionDeploy\apps\fit-track\upload-watcher\backend` and posts to
@@ -37,7 +37,7 @@ publishing them does not enable that importer or change the watcher's logon requ
 Only `/oauth/*` bypasses Cloudflare Access, through a separate path-specific application
 managed by `solution-deploy\scripts\Set-CloudflareHostnames.ps1 -PublishFitTrackOAuthPages`.
 The dashboard and APIs remain protected. The authorized Google app domain is
-`jimlertech.com`; its homepage and privacy URLs use the public paths above.
+`headlonglabs.com`; its homepage and privacy URLs use the public paths above.
 
 The watcher's `backend\scripts\run-watcher-hidden.vbs` launches
 `C:\ProgramData\SolutionDeploy\runtime\powershell\7\pwsh.exe` explicitly.

@@ -33,7 +33,7 @@ describe('SiteDock token handoff', () => {
         embed(null);
     });
 
-    it.each([DOCK, 'https://site-dock.jimlertech.com'])('allows the exact SiteDock origin %s', async (origin) => {
+    it.each([DOCK, 'https://site-dock.headlonglabs.com'])('allows the exact SiteDock origin %s', async (origin) => {
         embed(origin);
         expect(sitedockOrigin()).toBe(origin);
         answer(origin, new Map([['t', 'restored']]));
@@ -42,9 +42,9 @@ describe('SiteDock token handoff', () => {
     });
 
     it.each([
-        'http://site-dock.jimlertech.com',
-        'https://site-dock.jimlertech.com.evil.example',
-        'https://other.jimlertech.com',
+        'http://site-dock.headlonglabs.com',
+        'https://site-dock.headlonglabs.com.evil.example',
+        'https://other.headlonglabs.com',
     ])('rejects a similar origin %s', (origin) => {
         embed(origin);
         expect(sitedockOrigin()).toBeNull();
@@ -52,7 +52,7 @@ describe('SiteDock token handoff', () => {
 
     it('keeps an explicit build allowlist authoritative', () => {
         vi.stubEnv('VITE_SITEDOCK_ORIGINS', DOCK);
-        embed('https://site-dock.jimlertech.com');
+        embed('https://site-dock.headlonglabs.com');
         expect(sitedockOrigin()).toBeNull();
         embed(DOCK);
         expect(sitedockOrigin()).toBe(DOCK);

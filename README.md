@@ -78,7 +78,7 @@ Apple Watch ─▶ Apple Health ─▶ Health Auto Export (iOS)
   embedded-frame storage when the app closes. It only talks to a direct parent
   whose origin is in `VITE_SITEDOCK_ORIGINS` (comma-separated, set at build
   time; defaults to `https://jimbrownhome1.tail8ad282.ts.net:8790` and
-  `https://site-dock.jimlertech.com`). Set `VITE_SITEDOCK_ORIGINS` before the
+  `https://site-dock.headlonglabs.com`). Set `VITE_SITEDOCK_ORIGINS` before the
   frontend build to override them. Firefox
   doesn't expose `location.ancestorOrigins`, so the handoff is off there.
 
@@ -98,7 +98,7 @@ Apple Watch ─▶ Apple Health ─▶ Health Auto Export (iOS)
 Fit Track runs on `jimbrownhome1` with the dedicated PostgreSQL database
 `fit_track` (`public` schema). See [docs/deployment.md](docs/deployment.md).
 
-- Public dashboard: `https://fit-track.jimlertech.com`, protected by Microsoft
+- Public dashboard: `https://fit-track.headlonglabs.com`, protected by Microsoft
   sign-in through Cloudflare Access.
 - Private dashboard: `https://jimbrownhome1.tail8ad282.ts.net:8791`.
 - Upload endpoint: append `/api/ingest/health-auto-export` to the private URL.

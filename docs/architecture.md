@@ -30,7 +30,7 @@ Strava feed a Python API that persists to PostgreSQL, and a React SPA reads it b
                        PostgreSQL fit_track, `public` schema
 ```
 
-Public access goes through Cloudflare Access at `fit-track.jimlertech.com`; the
+Public access goes through Cloudflare Access at `fit-track.headlonglabs.com`; the
 private path is Tailscale on port 8791. See [deployment](deployment.md).
 
 ## Backend modules (`backend/app`)

@@ -23,5 +23,5 @@
   },
   "readiness": {"path": "/api/ready", "expected": {"status": "ok"}, "timeoutSeconds": 180},
   "state": [],
-  "routes": [{"hostname": "fit-track.jimlertech.com"}]
+  "routes": [{"hostname": "fit-track.headlonglabs.com"}]
 }

@@ -159,7 +159,7 @@ means the `ingest` token from `.env.local` was pasted instead. Check with
 ### Two healthy states that look like failures
 
 **`Last Run Result` of `0x41301`** ("the task is currently running") on the
-`\JimlerTech\SolutionDeploy-fit-track-upload-watcher` task is healthy. The task
+`\HeadlongLabs\SolutionDeploy-fit-track-upload-watcher` task is healthy. The task
 instance stays running for the watcher's whole lifetime. `Running` plus recent
 `OK ...` lines in `backend/logs/upload-watcher.log` is healthy. `Ready` with a
 stale log is the real failure. Older registrations repeated every 10 minutes and

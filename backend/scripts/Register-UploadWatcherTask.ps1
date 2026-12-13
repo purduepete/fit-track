@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    (Re)register the \JimlerTech\SolutionDeploy-fit-track-upload-watcher scheduled task.
+    (Re)register the \HeadlongLabs\SolutionDeploy-fit-track-upload-watcher scheduled task.
 
 .DESCRIPTION
     Watch-Upload.ps1 must run in the interactive logon session because it reads
@@ -27,7 +27,7 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
-$taskPath = '\JimlerTech\'
+$taskPath = '\HeadlongLabs\'
 $taskName = 'SolutionDeploy-fit-track-upload-watcher'
 $script   = Join-Path $PSScriptRoot 'Watch-Upload.ps1'
 $launcher = Join-Path $PSScriptRoot 'run-watcher-hidden.vbs'

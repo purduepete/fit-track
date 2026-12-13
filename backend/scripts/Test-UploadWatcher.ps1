@@ -34,7 +34,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $backend = Split-Path $PSScriptRoot -Parent
 $repo = Split-Path $backend -Parent
-$taskPath = '\JimlerTech\'
+$taskPath = '\HeadlongLabs\'
 $taskName = 'SolutionDeploy-fit-track-upload-watcher'
 
 function Write-Section {
@@ -173,7 +173,7 @@ Write-Host @'
  - Files in _failed means a 4xx or a corrupt archive. Fix the cause, then move
    them back into the watch folder to retry.
  - "HUNG" above: Get-Process python* | Stop-Process, then
-   Start-ScheduledTask -TaskPath '\JimlerTech\' -TaskName 'SolutionDeploy-fit-track-upload-watcher'
+   Start-ScheduledTask -TaskPath '\HeadlongLabs\' -TaskName 'SolutionDeploy-fit-track-upload-watcher'
  - Force one immediate pass without the task:
    cd backend; python -m scripts.upload_folder --dir "<watch dir>" --archive-name processed --once
 '@

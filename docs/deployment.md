@@ -8,7 +8,7 @@ publishing follow `vps/README.md` there.
 | --- | --- |
 | Release (read-only, with its own `.venv`) | `/opt/fit-track/current` |
 | Database (WAL) | `/var/lib/fit-track/fit-track.db` |
-| Strava credentials (the app renews them) | `/var/lib/fit-track/strava/tokens.json` |
+| Strava credentials (the app renews them; in the daily settings backup) | `/var/lib/fit-track/strava/tokens.json` |
 | `ATHLETE_BIRTH_DATE`, `ATHLETE_SEX` | `/etc/fit-track/app.env` |
 | Log | `journalctl -u fit-track` |
 

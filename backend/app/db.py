@@ -33,6 +33,17 @@ def open_engine(path: str | Path) -> Engine:
     return engine
 
 
+def begin_read(db: Session) -> None:
+    """Make every later read in this session see one moment, even if an importer commits meanwhile.
+
+    Without it each SELECT stands alone, so a reader could pick row ids and then load other rows
+    that reused them. Closing the session ends it.
+    """
+    connection = db.connection()
+    if not connection.connection.dbapi_connection.in_transaction:  # type: ignore[union-attr]
+        connection.exec_driver_sql("BEGIN")
+
+
 def begin_write(db: Session) -> None:
     """Take SQLite's single write lock before reading.
 

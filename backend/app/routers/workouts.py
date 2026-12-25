@@ -9,7 +9,7 @@ from sqlalchemy import case, func, nulls_last, select
 from sqlalchemy.orm import Session
 
 from ..auth import require_control, require_read
-from ..db import begin_write, get_db
+from ..db import begin_read, begin_write, get_db
 from ..models import Workout, WorkoutRoutePoint, WorkoutSample, WorkoutSplit
 from ..point_exclusions import point_view
 from ..schemas import (
@@ -74,7 +74,7 @@ def _load_series(
         rows = list(db.scalars(select(model).where(*where).order_by(order_col, id_col)))
         return rows, total
     wanted = [ids[i] for i in idxs]
-    rows = list(db.scalars(select(model).where(id_col.in_(wanted)).order_by(order_col, id_col)))
+    rows = list(db.scalars(select(model).where(*where, id_col.in_(wanted)).order_by(order_col, id_col)))
     return rows, total
 
 
@@ -168,6 +168,7 @@ def get_workout(
     db: Session = Depends(get_db),
     _token=Depends(require_read),
 ) -> WorkoutDetail:
+    begin_read(db)
     w = db.get(Workout, uuid)
     if w is None:
         raise HTTPException(status_code=404, detail="Workout not found")

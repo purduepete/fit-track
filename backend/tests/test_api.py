@@ -521,6 +521,40 @@ def test_workout_detail_downsamples_and_full_opt_in(client, auth_headers, monkey
     assert full["route_downsampled"] is False
 
 
+def test_workout_detail_is_one_moment_during_an_import(
+    client, auth_headers, db_session, tmp_path, monkeypatch
+):
+    import sqlite3
+
+    from app.db import open_engine
+    from app.routers import workouts as wr
+    from sqlalchemy.orm import Session
+
+    assert _ingest(client, auth_headers).status_code == 200
+    db_session.commit()
+    path = tmp_path / "fit.db"
+    db_session.get_bind().raw_connection().driver_connection.execute("VACUUM INTO ?", (str(path),))
+    writer = sqlite3.connect(path)
+    writer.execute("PRAGMA journal_mode = WAL")
+    monkeypatch.setattr(wr, "MAX_ROUTE_POINTS", 1)
+    original = wr._sample_indices
+
+    # The importer commits between the read of the ids and the read of the rows, and SQLite reuses the ids.
+    def replace_points(n, cap):
+        writer.execute("UPDATE workout_route_points SET lat = 77")
+        writer.commit()
+        return original(n, cap)
+
+    monkeypatch.setattr(wr, "_sample_indices", replace_points)
+    engine = open_engine(path)
+    with Session(engine) as session:
+        detail = wr.get_workout("API-W1", full=False, db=session, _token=None)
+    engine.dispose()
+    writer.close()
+    assert detail.route_total == 2
+    assert [point.lat for point in detail.route] == [0.0]
+
+
 def test_workout_detail_returns_both_unit_splits(client, auth_headers):
     assert _ingest(client, auth_headers).status_code == 200
 

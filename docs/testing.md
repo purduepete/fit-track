@@ -11,9 +11,8 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest        # 28 tests
 ```
 
-`tests/conftest.py` sets `DB_SCHEMA=""` and `DB_PASSWORD="test"` **before**
-importing app modules, so models render schemaless on SQLite. API tests override
-`get_db` with an in-memory `StaticPool` SQLite session.
+`tests/conftest.py` creates an in-memory database from `deploy/sqlite/001_initial.sql`, and API tests override `get_db` with it.
+`test_sqlite_storage.py` uses a real file to check locking, payload storage and the schema against the models.
 
 | File                 | Covers                                                                                                                                                                                                                                                                                  |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,13 +22,6 @@ importing app modules, so models render schemaless on SQLite. API tests override
 | `test_api.py`        | auth (401 without/with bad token, scope enforcement); `last_used_utc` debounce (no rewrite within window, refresh when stale); ingest + dedup; concurrent-duplicate ingest stays idempotent; workout list/detail; dashboard aggregates; `unit=mi\|km`.                                  |
 | `test_strava.py`     | Zwift-only parsing, local dates, optional data, virtual coordinates, distance-based splits, pre-route refresh, stream validation, repeat imports and updates, raw replay, cross-source duplicates in both arrival orders, token rotation, safe errors, pagination and sync checkpoints. |
 | `test_strava_api.py` | Manual pull authorization, cross-origin header requirement, saved connection use, concurrent-pull rejection and safe Strava errors.                                                                                                                                                     |
-
-### Schema-portability notes for tests
-
-Models use `SCHEMA = get_settings().db_schema or None` and a `_fk()` helper so
-foreign keys render without the `fit.` prefix on SQLite. BigInteger PKs use
-`.with_variant(Integer, "sqlite")` because SQLite only auto-increments
-`INTEGER PRIMARY KEY`.
 
 ## Frontend (Vitest)
 

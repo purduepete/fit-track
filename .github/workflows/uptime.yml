@@ -1,7 +1,7 @@
 name: Uptime
 
-# Checks the public Cloudflare Access boundary. The dedicated host watchdog
-# checks /api/ready, including PostgreSQL, on the protected origin.
+# Checks the public Cloudflare Access boundary. jimbrownhome checks
+# /api/ready, including the database, on the protected origin.
 
 on:
   schedule:

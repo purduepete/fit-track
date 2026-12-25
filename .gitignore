@@ -17,8 +17,7 @@ backend/.env
 *.local
 
 # Data / uploads (never commit personal health data)
-upload/*
-!upload/.gitkeep
+upload/
 backend/static/
 
 # OS / editor

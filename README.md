@@ -3,7 +3,7 @@
 First entry keeps the mounted shell hidden until the active route and its initial data-backed sections are ready. Shell and content enter together over 600ms; reduced motion skips the fade. Initial content stays visible after the entrance; newly mounted route content retains its own entrance. Refreshes and later navigation retain the shell.
 
 Track your Apple Watch / iPhone **workouts** on Windows — export daily from
-Health, store it in PostgreSQL, and browse a web dashboard with **mileage splits**,
+Health, store it in SQLite, and browse a web dashboard with **mileage splits**,
 a **route map**, and **heart-rate** charts.
 
 No Mac required. Route, HR and distance data all come from the JSON that
@@ -12,16 +12,14 @@ produces, so a single daily export drives everything.
 
 ```
 Apple Watch ─▶ Apple Health ─▶ Health Auto Export (iOS)
-     ─▶ dated .zip into a synced folder (iCloud / Dropbox / OneDrive)
-     ─▶ upload_folder.py  ──POST(token)──▶  FastAPI /api/ingest
-     ─▶ PostgreSQL `fit_track` on jimbrownhome1
+     ──POST(token) over Tailscale──▶  FastAPI /api/ingest
+     ─▶ SQLite on headlonglabs-vps
      ─▶ React + Recharts + Leaflet dashboard
 ```
 
 ## Features
 
-- **Daily pickup** — drop the Health Auto Export `.zip` in `upload/`; the
-  watcher extracts the JSON, POSTs it to the API, and archives the file.
+- **Direct upload**: Health Auto Export posts its JSON from the phone to the API.
 - **Mileage splits** — per-mile / per-km pace + avg HR, computed from the GPS
   route (with a distance-sample fallback for indoor workouts). The mi/km selector
   stays in the Workouts and workout detail headers on phone, tablet and desktop,
@@ -87,50 +85,37 @@ Apple Watch ─▶ Apple Health ─▶ Health Auto Export (iOS)
 | Path               | Purpose                                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------------------ |
 | `backend/app/`     | FastAPI app: config, db, models, auth, normalizer, geo/splits, Strava sync, routers                    |
-| `backend/scripts/` | `token_admin` / `New-IngestToken.ps1`, `upload_folder` / `Watch-Upload.ps1`, replay and backfill tools |
+| `backend/scripts/` | `token_admin` / `New-IngestToken.ps1`, replay and backfill tools |
 | `backend/tests/`   | pytest suite (geo, normalizer, persistence, Strava, API)                                               |
 | `frontend/`        | React + Vite + TS dashboard (Recharts, react-leaflet)                                                  |
-| `deploy/`          | Solution Deploy manifest, launcher and reviewed PostgreSQL migrations (`deploy/postgresql`)            |
+| `deploy/`          | Launcher, SQLite schema (`deploy/sqlite`) and the previous PostgreSQL files            |
 | `docs/`            | Architecture, data pipeline, splits algorithm, API, schema, testing, deployment                        |
 
 ## Hosting
 
-Fit Track runs on `jimbrownhome1` with the dedicated PostgreSQL database
-`fit_track` (`public` schema). See [docs/deployment.md](docs/deployment.md).
+Since 12/25/2026 Fit Track runs on the OVHcloud VPS `headlonglabs-vps` with a SQLite database. See
+[docs/deployment.md](docs/deployment.md).
 
-- Public dashboard: `https://fit-track.headlonglabs.com`, protected by Microsoft
-  sign-in through Cloudflare Access.
-- Private dashboard: `https://jimbrownhome1.tail8ad282.ts.net:8791`.
-- Upload endpoint: append `/api/ingest/health-auto-export` to the private URL.
-  Uploads still require an existing ingest-scoped bearer token.
-- `DATABASE_URL=postgresql+psycopg://.../fit_track` lives in the protected
-  SolutionDeploy `shared\secrets\app.env`, never in this repository. Without it
-  the app fails readiness.
-- `GATEWAY_READ_AUTH=true` removes the dashboard's second token prompt. Enable
-  it only with a loopback listener and protected Cloudflare Access / private
-  Tailscale routes. Its default is false; ingest authentication stays enabled.
-- `deploy\application.json` binds the API to `127.0.0.1:8791` and uses the
-  framework's restricted account, startup task, and watchdog.
-- The runtime uses Python 3.14.8; upgrading it requires rebuilding the
-  release's `.venv`. The upload watcher also uses Python 3.14.8, selected by
-  `backend\scripts\Watch-Upload.ps1`, and only the standard library.
-- The Google Drive upload client runs on `jimbrownhome1` in JimBrown's
-  signed-in session, where Google Drive mounts `G:`, and posts to
-  `http://127.0.0.1:8791`. It stops while nobody is signed in.
-
+- Public dashboard: `https://fit-track.headlonglabs.com`, protected by Cloudflare Access.
+- Private dashboard: `https://headlonglabs-vps.tail8ad282.ts.net:8791` (Tailscale).
+- Upload endpoint: append `/api/ingest/health-auto-export` to the private URL. Uploads require an ingest-scoped
+  bearer token.
+- `DATABASE_PATH` names the SQLite file. The app never creates it, and without it readiness fails.
+- `GATEWAY_READ_AUTH=true` removes the dashboard's second token prompt. Enable it only with a loopback listener and
+  protected Cloudflare Access / private Tailscale routes. Its default is false; ingest authentication stays enabled.
 ## Local development
 
-Prerequisites: Python 3.12+, Node 20+ and a PostgreSQL database for the app.
+Prerequisites: Python 3.12+ and Node 20+.
 
 ```powershell
 # 1. Backend
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
-Copy-Item .env.example .env   # then set DATABASE_URL
+Copy-Item .env.example .env   # then set DATABASE_PATH
 
-# 2. Create the tables: apply deploy\postgresql\001_initial.sql and each later
-#    numbered file, in order, to your local database.
+# 2. Create the database at the DATABASE_PATH you set
+.\.venv\Scripts\python.exe -c "import sqlite3,sys; d=sqlite3.connect(sys.argv[1]); d.execute('PRAGMA journal_mode=WAL'); d.executescript(open(r'..\deploy\sqlite\001_initial.sql').read())" C:\path\to\fit-track.db
 
 # 3. Create tokens (shown once)
 .\scripts\New-IngestToken.ps1 -Name iphone-hae  -Scope ingest
@@ -147,83 +132,18 @@ npm install
 npm run dev        # http://localhost:5173  (paste the read token)
 ```
 
-Carry `backend/.env` and `backend/.env.local` between machines over a secure
-channel (both are gitignored) and re-mint a read token, since only the SHA-256
-hash of a token is stored.
+Only the SHA-256 hash of a token is stored, so mint a new one on another machine.
 
 **`403` from a dashboard endpoint** is a scope mismatch; an invalid token
 returns `401`. The dashboard needs a `read`-scoped token, so a `403` normally
-means the `ingest` token from `.env.local` was pasted instead. Check with
+means the `ingest` token was pasted instead. Check with
 `python -m scripts.token_admin list`.
-
-### Two healthy states that look like failures
-
-**`Last Run Result` of `0x41301`** ("the task is currently running") on the
-`\HeadlongLabs\SolutionDeploy-fit-track-upload-watcher` task is healthy. The task
-instance stays running for the watcher's whole lifetime. `Running` plus recent
-`OK ...` lines in `backend/logs/upload-watcher.log` is healthy. `Ready` with a
-stale log is the real failure. Older registrations repeated every 10 minutes and
-showed `0x800710E0` ("refused the request"); re-run
-`Register-UploadWatcherTask.ps1` to remove that repeat.
-
-**Two `python.exe` processes** for `scripts.upload_folder` is one watcher, not
-two. `.venv\Scripts\python.exe` is a launcher stub that re-execs the base
-interpreter as its child. Check the relationship rather than the count:
-
-```powershell
-Get-CimInstance Win32_Process |
-  Where-Object { $_.CommandLine -match 'scripts.upload_folder' } |
-  Select ProcessId, ParentProcessId, ExecutablePath
-```
-
-A stub plus its own child is expected. Two unrelated parents, or two `Watching
-...` startup lines in the log, would be a genuine duplicate.
 
 ## Daily workflow
 
-1. In **Health Auto Export**, configure an automation to export **JSON**
-   including **Route**, **Heart Rate** and **Walking + Running Distance**, to a
-   folder that syncs to this PC. This project is wired for **Google Drive**: the
-   phone uploads to a `fittrack` folder in Drive, which Google Drive for Desktop
-   mirrors locally (e.g. `G:\My Drive\fittrack`). iCloud Drive / OneDrive /
-   Dropbox work the same way — just point `FITTRACK_WATCH_DIR` at the folder (or
-   drop files into `fittrack/upload` directly).
-2. Run the folder watcher. The easiest way is the launcher, which reads
-   `FITTRACK_API_URL` / `FITTRACK_TOKEN` (and the optional watch-folder settings)
-   from a gitignored `backend/.env.local` and polls the folder continuously:
-
-   ```powershell
-   cd backend
-   .\scripts\Watch-Upload.ps1                 # polls every 5 min; -IntervalSeconds to change
-   ```
-
-   `backend/.env.local` (never committed — matched by `*.local`):
-
-   ```
-   FITTRACK_API_URL=http://127.0.0.1:8791
-   FITTRACK_TOKEN=<ingest token>
-   # Optional: watch a synced cloud folder instead of fittrack/upload, and keep
-   # processed files tidied in a subfolder that stays in the cloud folder.
-   FITTRACK_WATCH_DIR=G:\My Drive\fittrack
-   FITTRACK_ARCHIVE_NAME=processed
-   ```
-
-   Or run the client directly (equivalent):
-
-   ```powershell
-   $env:FITTRACK_API_URL = "http://127.0.0.1:8791"   # or http://localhost:8000
-   $env:FITTRACK_TOKEN   = "<ingest token>"
-   cd backend
-   .\.venv\Scripts\python.exe -m scripts.upload_folder --dir ..\upload
-   ```
-
-   Processed files move to `upload/_archive`. Use `--once` for a single pass, or
-   add `Watch-Upload.ps1` to your Startup folder / a logon Scheduled Task so the
-   watcher survives reboots.
-
-See [`docs/data-pipeline.md`](docs/data-pipeline.md) for the Health Auto Export
-setup and the one-time historical backfill (`backfill_export_xml.py`).
-
+Health Auto Export on the phone posts to the upload endpoint a few times a day; Zwift rides come from Strava every
+15 minutes. Nothing runs on a PC. See [`docs/data-pipeline.md`](docs/data-pipeline.md) for the phone setup and the
+one-time historical backfill (`backfill_export_xml.py`).
 ## Testing
 
 ```powershell
@@ -233,32 +153,17 @@ cd frontend; npm run test                                # frontend
 
 See [`docs/testing.md`](docs/testing.md) for the local checks.
 
-## Release to jimbrownhome1
+## Release
 
-After committing and pushing, release through Solution Deploy:
-
-```powershell
-& C:\Files\Dev\main\solution-deploy\Deploy.ps1 -Action Release `
-    -App fit-track -Target jimbrownhome1 -Component web -Commit origin/main `
-    -ApproveRelease -ApprovalReason 'Approved Fit Track web update' `
-    -DatabaseChangesReviewed
-```
-
-The command builds the pushed source, prepares a new release folder, switches
-the runtime, verifies both access paths, and records the completion time shown
-by the Solution Directory. Never copy a frontend build into `current` or an
-existing release folder: that leaves the recorded commit and release date stale.
-The web release leaves the upload watcher unchanged. Database input changes
-require a separate reviewed procedure; the review flag cannot bypass that check.
-See the Solution Deploy repository's `docs/Deployment.md` for the full procedure.
-
+Follow solution-deploy `vps/README.md`: build the frontend, package `backend/app`, `backend/scripts`,
+`backend/requirements.txt`, `deploy`, `frontend/dist` and `README.md`, then run `bootstrap.sh release fit-track`. It
+installs the Python packages into the new release before switching to it. `Deploy.ps1` and `Ship.ps1` refuse this app.
 ## Uptime monitoring
 
 `.github/workflows/uptime.yml` runs three times a day. It requests `/api/health`
 on the public hostname and passes only when Cloudflare Access answers with its
 sign-in redirect, so it catches a broken Access application, DNS record or
-tunnel route. The host watchdog checks `/api/ready`, including PostgreSQL, on
-the protected origin.
+tunnel route. jimbrownhome checks `/api/ready`, including the database, every 5 minutes.
 
 ```powershell
 gh workflow run uptime.yml                          # probe production
@@ -270,13 +175,10 @@ deliberate test of the check is never mistaken for a real outage.
 
 ## Database-change policy
 
-Schema changes go through reviewed files in `deploy/postgresql`, applied by the
-migration identity before a release. `reprocess_events.py`,
-`backfill_export_xml.py`, `enrich_from_strava.py` and `remove_excluded_workouts.py`
-write to the live database. Get an independent model review before running any
-of them, or any other change, against `fit_track`. The test suite uses in-memory
-SQLite and touches nothing real.
-
+Schema changes are numbered files in `deploy/sqlite`, rehearsed on a copy of the latest backup and applied with the app
+stopped. `reprocess_events.py`, `backfill_export_xml.py`, `enrich_from_strava.py` and `remove_excluded_workouts.py`
+write to the live database. Get an independent model review before running any of them, or any other change, against
+it. The test suite uses temporary SQLite databases and touches nothing real.
 ## Documentation
 
 - [Architecture](docs/architecture.md)

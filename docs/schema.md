@@ -1,11 +1,10 @@
 # Database schema
 
-Production runs on PostgreSQL database `fit_track` on jimbrownhome1, with every
-table in the standard `public` schema (`DB_SCHEMA=public`). The DDL is
-`deploy/postgresql/001_initial.sql` plus the later numbered migrations in that
-folder. Defined as SQLAlchemy models in `backend/app/models.py`.
-
-## `public.api_tokens`
+Production is a SQLite file in WAL mode. The DDL is `deploy/sqlite/001_initial.sql`; the SQLAlchemy models in
+`backend/app/models.py` match it, and a test checks that. Tables are `STRICT`: times are naive UTC text, booleans are
+0/1 and floats are `REAL`. The types below are the logical ones, and the migration names refer to the PostgreSQL
+schema this replaced on 12/25/2026.
+## `api_tokens`
 
 Bearer tokens for the API. Only the hash is stored.
 
@@ -18,7 +17,7 @@ Bearer tokens for the API. Only the hash is stored.
 | `disabled`                     | boolean            |                             |
 | `created_utc`, `last_used_utc` | timestamp          |                             |
 
-## `public.raw_ingest_events`
+## `raw_ingest_events`
 
 Raw payloads, stored before normalization so parsing can be re-run.
 
@@ -28,11 +27,12 @@ Raw payloads, stored before normalization so parsing can be re-run.
 | `source`                        | varvarchar(50)     | `health_auto_export` or `strava`                                                     |
 | `received_utc`, `processed_utc` | timestamp          |                                                                                      |
 | `payload_hash`                  | varchar(64) unique | payload hash for Health; source- and import-version-prefixed summary hash for Strava |
-| `payload_json`                  | text               | original body                                                                        |
+| `payload_json`                  | blob               | original body, zlib-compressed                                                       |
+| `payload_ids`                   | text               | every id in the payload, one per line; finds the payload for a workout               |
 | `status`                        | varvarchar(20)     | `received` \| `processed`                                                            |
 | `error`                         | text               |                                                                                      |
 
-## `public.workouts`
+## `workouts`
 
 One row per workout. `uuid` is the Apple workout id or `strava:<activity_id>`
 (idempotency key).
@@ -65,7 +65,7 @@ Indexes: `start_utc`; `(workout_type, local_date)`.
 > (plus the mandatory independent review for DB changes) for negligible gain. Revisit
 > only if a common filtered-list workload with a measured sort cost emerges.
 
-## `public.workout_route_points`
+## `workout_route_points`
 
 GPS track. FK → `workouts.uuid` (cascade). Rebuilt on re-ingest.
 
@@ -73,14 +73,14 @@ GPS track. FK → `workouts.uuid` (cascade). Rebuilt on re-ingest.
 `elevation_m` · `speed_mps`. Index `(workout_uuid, seq)`. `elevation_m` is the
 Apple route `altitude` or the Strava `altitude` stream; non-finite values are stored as null.
 
-## `public.workout_samples`
+## `workout_samples`
 
 Interval samples (currently `heart_rate`) tied to a workout.
 
 `id` bigint PK · `workout_uuid` · `metric_type` · `start_utc` · `end_utc` ·
 `value` · `unit`. Index `(workout_uuid, metric_type, start_utc)`.
 
-## `public.workout_splits`
+## `workout_splits`
 
 Computed per-unit splits (stored for both `mi` and `km`).
 
@@ -89,14 +89,14 @@ Computed per-unit splits (stored for both `mi` and `km`).
 (climbing only, from route elevation; null without elevation) · `source`
 (`gps`\|`sample`). Unique `(workout_uuid, unit_system, split_index)`.
 
-## `public.athlete_profile`
+## `athlete_profile`
 
 Single row (`id = 1`) with the weight used for new W/kg values (migration 004,
 seeded with 84.2). `weight_kg` float, checked `0 < weight_kg < 400` ·
 `updated_utc`. The runtime role has SELECT/INSERT/UPDATE. Read and changed through
 `GET`/`PUT /api/profile/weight`.
 
-## `public.daily_metrics`
+## `daily_metrics`
 
 Per-day aggregate metrics (steps, resting HR, VO₂ max, …).
 

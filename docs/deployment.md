@@ -34,14 +34,6 @@ its Fit Track website data cleared once after this fix is deployed.
 The Strava sync runs in the app process. See
 [Strava authorization and import behavior](data-pipeline.md#direct-zwift-import-through-strava). Never run two copies
 of the app with the same credential file: each renewal replaces the refresh token.
-Public OAuth information is at `/oauth/` and `/oauth/privacy.html`, served from
-`frontend/public/oauth`. These pages describe the planned personal Drive importer;
-publishing them does not enable that importer.
-Only `/oauth/*` bypasses Cloudflare Access, through a separate path-specific application
-managed by `solution-deploy\scripts\Set-CloudflareHostnames.ps1 -PublishFitTrackOAuthPages`.
-The dashboard and APIs remain protected. The authorized Google app domain is
-`headlonglabs.com`; its homepage and privacy URLs use the public paths above.
-
 The previous deployment used PostgreSQL `fit_track` on jimbrownhome1. Its final dump is on jimbrownhome in
 `archive\postgres-fit-track-20261225`.
 

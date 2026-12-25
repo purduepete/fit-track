@@ -39,7 +39,7 @@ export default defineConfig({
                 cleanupOutdatedCaches: true,
                 // Cloudflare's sign-in callback must reach the network without respondWith.
                 // Keep API and public OAuth pages out of the app-shell fallback too.
-                navigateFallbackDenylist: [/^\/api/, /^\/oauth\//, /^\/cdn-cgi\//],
+                navigateFallbackDenylist: [/^\/api/, /^\/cdn-cgi\//],
                 runtimeCaching: [
                     {
                         urlPattern: ({ url }) => url.pathname.startsWith('/api'),

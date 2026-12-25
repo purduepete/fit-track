@@ -3,7 +3,7 @@
 Production is a SQLite file in WAL mode. The DDL is `deploy/sqlite/001_initial.sql`; the SQLAlchemy models in
 `backend/app/models.py` match it, and a test checks that. Tables are `STRICT`: times are naive UTC text, booleans are
 0/1 and floats are `REAL`. The types below are the logical ones, and the migration names refer to the PostgreSQL
-schema this replaced on 12/25/2026.
+schema this replaced on 12/25/2026; those files are in Git history.
 ## `api_tokens`
 
 Bearer tokens for the API. Only the hash is stored.

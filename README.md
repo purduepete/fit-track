@@ -88,7 +88,7 @@ Apple Watch ─▶ Apple Health ─▶ Health Auto Export (iOS)
 | `backend/scripts/` | `token_admin` / `New-IngestToken.ps1`, replay and backfill tools |
 | `backend/tests/`   | pytest suite (geo, normalizer, persistence, Strava, API)                                               |
 | `frontend/`        | React + Vite + TS dashboard (Recharts, react-leaflet)                                                  |
-| `deploy/`          | Launcher, SQLite schema (`deploy/sqlite`) and the previous PostgreSQL files            |
+| `deploy/`          | Launcher and SQLite schema (`deploy/sqlite`)                                         |
 | `docs/`            | Architecture, data pipeline, splits algorithm, API, schema, testing, deployment                        |
 
 ## Hosting

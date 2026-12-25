@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { NavLink, Route, HashRouter as Router, Routes, useLocation, type Location } from 'react-router-dom';
-import { getToken, restoreToken } from './lib/api';
-import { sitedockOrigin } from './lib/sitedock';
+import { getToken } from './lib/api';
 import { useTheme } from './lib/useTheme';
 import { BrandMark, LogOutIcon } from './components/Icons';
 import { RefreshCw } from 'lucide-react';
@@ -31,8 +30,6 @@ export default function App() {
     // Behind Cloudflare Access, a missing Access session turns /api/auth-mode into a redirect to the
     // Access login page. That needs a Cloudflare sign-in, not this app's token.
     const [needsAccess, setNeedsAccess] = useState(false);
-    // Inside SiteDock, ask for a kept token before showing the gate.
-    const [restoring, setRestoring] = useState(() => !getToken() && sitedockOrigin() !== null);
 
     useEffect(() => {
         let live = true;
@@ -50,7 +47,6 @@ export default function App() {
                     if (mode.gateway) {
                         setGateway(true);
                         setAuthed(true);
-                        setRestoring(false);
                     }
                 })
                 .catch(() => {
@@ -72,20 +68,7 @@ export default function App() {
         };
     }, []);
 
-    useEffect(() => {
-        if (!restoring) return;
-        let live = true;
-        void restoreToken().then((found) => {
-            if (!live) return;
-            if (found) setAuthed(true);
-            setRestoring(false);
-        });
-        return () => {
-            live = false;
-        };
-    }, [restoring]);
-
-    if (checkingAuth || restoring) return <PageLoading />;
+    if (checkingAuth) return <PageLoading />;
     if (needsAccess) return <AccessGate />;
     if (!authed) return <TokenGate onSaved={() => setAuthed(true)} />;
 

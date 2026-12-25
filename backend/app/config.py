@@ -1,4 +1,4 @@
-"""Environment configuration. DATABASE_URL points at the app's PostgreSQL database."""
+"""Environment configuration. DATABASE_PATH is the app's SQLite database file."""
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -15,9 +15,8 @@ _BACKEND_DIR = Path(__file__).resolve().parents[1]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=_BACKEND_DIR / ".env", extra="ignore")
 
-    # postgresql+psycopg://<runtime role>:<password>@127.0.0.1:5432/fit_track
-    database_url: str = ""
-    db_schema: str = "public"
+    # Created from deploy/sqlite/001_initial.sql; the app never creates it.
+    database_path: str = ""
     # Enable only behind Cloudflare Access / private Tailscale with loopback binding.
     gateway_read_auth: bool = False
     strava_token_file: str = ""

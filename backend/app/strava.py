@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from .db import begin_write
 from .geo import DistanceSample, HrSample, RoutePoint
 from .models import RawIngestEvent, Workout
 from .normalize import ParsedPayload, build_workout, payload_hash, persist_payload
@@ -250,6 +251,7 @@ def persist_strava_event(payload: dict, db: Session) -> dict[str, int]:
     parsed = parse_strava_payload(payload)
     text = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     digest = summary_digest(payload["summary"])
+    begin_write(db)
     existing = db.scalar(select(RawIngestEvent).where(RawIngestEvent.payload_hash == digest))
     workout = db.get(Workout, parsed.workouts[0].uuid)
     if (
@@ -275,11 +277,11 @@ def persist_strava_event(payload: dict, db: Session) -> dict[str, int]:
 def _delete_superseded_events(db: Session, keep_id: int, activity_id: int) -> None:
     # Older raw events for this ride (for example routes-v1, without altitude)
     # would overwrite the newer data if scripts/reprocess_events.py replayed them.
-    # The substring pre-filter only narrows candidates; JSON parsing decides.
+    # The id pre-filter only narrows candidates; JSON parsing decides.
     rows = db.execute(
         select(RawIngestEvent.id, RawIngestEvent.payload_json).where(
             RawIngestEvent.source == "strava", RawIngestEvent.id != keep_id,
-            RawIngestEvent.payload_json.contains(str(int(activity_id))),
+            RawIngestEvent.payload_ids.contains(str(int(activity_id))),
         )
     ).all()
     for row_id, payload_json in rows:

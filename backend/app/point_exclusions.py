@@ -49,7 +49,7 @@ def _distance_source(db: Session, workout: Workout) -> tuple[DistanceSource | No
         .where(
             RawIngestEvent.source == source,
             RawIngestEvent.status == "processed",
-            RawIngestEvent.payload_json.contains(needle),
+            RawIngestEvent.payload_ids.contains(needle, autoescape=True),
         )
         .order_by(RawIngestEvent.processed_utc.desc(), RawIngestEvent.id.desc())
     )

@@ -1,23 +1,18 @@
-"""Shared pytest fixtures.
+"""Shared pytest fixtures: in-memory SQLite created from the real schema file."""
+from pathlib import Path
 
-DB_SCHEMA is cleared *before* importing any app module so the ORM models bind
-to the default (schemaless) namespace, letting the suite run against in-memory
-SQLite instead of PostgreSQL.
-"""
-import os
+import pytest
+from app import auth
+from app.db import get_db
+from app.main import app
+from app.models import ApiToken
+from app.timeutil import utcnow
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
-os.environ.setdefault("DB_SCHEMA", "")
-
-import pytest  # noqa: E402
-from app import auth  # noqa: E402
-from app.db import get_db  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models import ApiToken, Base  # noqa: E402
-from app.timeutil import utcnow  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine  # noqa: E402
-from sqlalchemy.orm import sessionmaker  # noqa: E402
-from sqlalchemy.pool import StaticPool  # noqa: E402
+SCHEMA_SQL = (Path(__file__).resolve().parents[2] / "deploy" / "sqlite" / "001_initial.sql").read_text(encoding="utf-8")
 
 TEST_TOKEN = "test-token-abc123"
 
@@ -29,7 +24,7 @@ def db_session():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    Base.metadata.create_all(engine)
+    engine.raw_connection().executescript(SCHEMA_SQL)
     TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     session = TestingSession()
     session.add(

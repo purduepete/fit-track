@@ -6,16 +6,16 @@ Raw ingest events and daily metrics are retained.
 """
 import argparse
 
-from app.db import SessionLocal
+from app.db import SessionLocal, begin_write
 from app.models import Workout
 from app.normalize import EXCLUDED_WORKOUT_IDS
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 
 def remove_excluded_workouts(db: Session, *, apply: bool = False) -> list[str]:
-    if db.get_bind().dialect.name == "postgresql":
-        db.execute(text("SELECT pg_advisory_xact_lock(8791, 1)"))
+    begin_write(db)
+
     workouts = list(db.scalars(
         select(Workout).where(func.lower(Workout.uuid).in_(EXCLUDED_WORKOUT_IDS))
     ))

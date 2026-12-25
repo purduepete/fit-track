@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import require_ingest
 from ..config import get_settings
-from ..db import get_db
+from ..db import begin_write, get_db
 from ..models import RawIngestEvent
 from ..normalize import parse_payload, payload_hash, persist_payload
 from ..schemas import IngestResult
@@ -24,15 +24,12 @@ def _persist_event(db: Session, digest: str, raw_text: str) -> IngestResult:
     All of this is synchronous SQLAlchemy + JSON work, so it runs in a threadpool
     (see the handler) to keep it off the event loop.
 
-    Lock the dedupe row so concurrent retries of the same payload serialize: if a
-    prior request left the event in "received" (e.g. crashed mid-persist), only
-    one retry reprocesses it; the other blocks here, then sees "processed" and
-    returns a duplicate. No-op on SQLite (FOR UPDATE is omitted).
+    Take the write lock first so concurrent retries of the same payload serialize:
+    the second waits here, then sees "processed" and returns a duplicate.
     """
+    begin_write(db)
     existing = db.execute(
-        select(RawIngestEvent)
-        .where(RawIngestEvent.payload_hash == digest)
-        .with_for_update()
+        select(RawIngestEvent).where(RawIngestEvent.payload_hash == digest)
     ).scalar_one_or_none()
     if existing is not None and existing.status == "processed":
         return IngestResult(status="ok", duplicate=True)

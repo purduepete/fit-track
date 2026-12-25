@@ -39,4 +39,4 @@ def test_settings_load_identically_from_another_cwd(tmp_path, monkeypatch):
     before = Settings()
     monkeypatch.chdir(tmp_path)
     after = Settings()
-    assert (after.database_url, after.db_schema) == (before.database_url, before.db_schema)
+    assert after.database_path == before.database_path

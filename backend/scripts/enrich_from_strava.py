@@ -23,11 +23,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 sys.path.insert(0, ".")
 
+from app.db import begin_write  # noqa: E402
 from app.models import Workout  # noqa: E402
 from app.normalize import _current_weight_kg  # noqa: E402
 from app.strava import StravaClient, StravaError, _optional_nonnegative  # noqa: E402
@@ -53,9 +54,8 @@ def _start(summary: dict) -> datetime:
 
 def enrich(client: StravaClient, db: Session, after: int, before: int) -> list[Match]:
     """Stage updates in ``db`` (no commit) and describe each Strava virtual ride."""
-    if db.get_bind().dialect.name == "postgresql":
-        # The import lock keeps Health and Strava writers out until this commits.
-        db.execute(text("SELECT pg_advisory_xact_lock(8791, 1)"))
+    # Keeps Health and Strava writers out until this commits.
+    begin_write(db)
     weight = _current_weight_kg(db)
     results: list[Match] = []
     page = 1

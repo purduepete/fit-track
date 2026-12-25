@@ -18,10 +18,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from dateutil import parser as dtparser
-from sqlalchemy import delete, insert, select, text
+from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
 
 from . import models
+from .db import begin_write
 from .geo import (
     DistanceSample,
     HrSample,
@@ -610,9 +611,8 @@ def persist_payload(
     """Idempotently upsert a parsed payload. Transaction-neutral: this flushes
     but does NOT commit, so the caller owns the transaction boundary (the ingest
     route commits the normalized rows and the RawIngestEvent status atomically)."""
-    if db.get_bind().dialect.name == "postgresql":
-        # Keep Health and Strava duplicate checks serialized through commit.
-        db.execute(text("SELECT pg_advisory_xact_lock(8791, 1)"))
+    # Keep Health and Strava duplicate checks serialized through commit.
+    begin_write(db)
     now = utcnow()
     counts = {"workouts": 0, "daily_metrics": 0, "splits": 0, "route_points_dropped": 0}
 

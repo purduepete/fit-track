@@ -9,7 +9,7 @@ from sqlalchemy import case, func, nulls_last, select
 from sqlalchemy.orm import Session
 
 from ..auth import require_control, require_read
-from ..db import get_db
+from ..db import begin_write, get_db
 from ..models import Workout, WorkoutRoutePoint, WorkoutSample, WorkoutSplit
 from ..point_exclusions import point_view
 from ..schemas import (
@@ -260,7 +260,8 @@ def get_workout(
 
 
 def _lock_workout(db: Session, uuid: str) -> Workout:
-    workout = db.scalar(select(Workout).where(Workout.uuid == uuid).with_for_update())
+    begin_write(db)
+    workout = db.scalar(select(Workout).where(Workout.uuid == uuid))
     if workout is None:
         raise HTTPException(status_code=404, detail="Workout not found")
     return workout
